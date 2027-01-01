@@ -122,7 +122,6 @@ Also in flight outside the numbered phases: data-quality work (semantic repair o
 
 > Agent: if you have a question that blocks progress, add it here and continue with unblocked tasks.
 
-1. What word frequency list should be used for the 10k seed? (COCA, BNC, Google Ngrams, or provide custom CSV?)
-2. What Azure region? (eastus recommended for cost, but owner may prefer westus2 for latency)
-3. Is there a preferred Datadog plan/organization to use?
-4. Should the admin endpoints be IP-restricted in addition to the API key header?
+1. Should the admin endpoints (`/api/admin/*`) be IP-restricted in addition to the `X-Admin-Key` header? Still just the header today — see `docs/DEPLOYMENT.md`.
+
+<!-- Removed 2027-01-01 as resolved/moot: word-frequency seed list (SCOWL+WordNet already used, ~186k words generated, well past the original 10k seed), Azure region (live in UAE North), Datadog plan (App Insights is the monitoring source of truth; Datadog unconfirmed/not in use) -->

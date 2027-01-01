@@ -5,9 +5,9 @@
 > **App Insights (`lughatai-beta-insights`) retains only 90 days.** Any "since 2026-06-03" framing below that predates roughly 2026-08-03 is wrong — that's just where the visible window starts, not when something actually began. For cumulative lifetime facts (total registered users, total words, etc.) trust the database/API, not telemetry.
 
 ```
-Last updated : 2026-11-01
-Updated by   : Claude (live Azure verification session)
-Repo head    : master @ 9793df4 (2026-06-03) — no code commits since; the gap to today is ~5 months
+Last updated : 2027-01-01
+Updated by   : Claude (repo housekeeping session — no Azure verification this session)
+Repo head    : master @ 7fb1a23 (2026-11-01) — docs-only since 9793df4 (2026-06-03); no code/infra commits in that gap
 Phase        : LIVE (beta) at urdumeaning.com
 ```
 
@@ -60,6 +60,10 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 2. **Semantic repair of Urdu translations** — paused. ~4.3k heuristic "assistant-like" rows remain; classified as review/defer, not confirmed bad. No safe automated bulk fix (see HISTORY 2026-06-02). Don't auto-regenerate.
 3. **Monetization (build Phase 6)** — not started (0/8). Open question ahead of starting: see the engagement reality-check above — only 5 users have ever registered, and traffic looks crawler-dominated. Owner may want to confirm there's real organic human demand before building Stripe/ads.
 4. **Report inbox** — user reports land in `corrections`; review via `GET /api/admin/corrections`.
+
+### Housekeeping done 2027-01-01
+- Deleted the stale `claude/stoic-gauss-2ai2o1` branch (local + `origin`) — it was already fully merged via PR #2 (`ff5decb`), just a leftover that showed up as "possible unmerged work" in `scripts/agent_status.sh` output.
+- Pruned `PROJECT_PLAN.md`'s "Questions for Owner": removed 3 of 4 as resolved/moot (word-frequency seed list, Azure region, Datadog plan). Kept the admin-endpoint IP-restriction question — still open, verified against `docs/DEPLOYMENT.md` (admin routes are still header-key-only, no IP restriction found anywhere in `docs/`).
 
 ## Risks & known gaps
 
