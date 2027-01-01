@@ -101,6 +101,7 @@ Set as App Settings on `lughatai-beta-api` in Azure Portal (or via `az webapp co
 | `Azure__BlobConnection` | Azure Portal → `lughataibetastorage` → Access keys |
 | `Jwt__Secret` | Stored in Azure App Settings (32+ char random string) |
 | `Admin__ApiKey` | Stored in Azure App Settings |
+| `Admin__AllowedIps` | Optional. Unset by default (no-op). Comma-separated exact IPs and/or CIDR ranges (e.g. `1.2.3.4,10.0.0.0/24`) — a second factor on top of `Admin__ApiKey` for all `/api/admin/*` routes. See "Admin Operations" below before setting it. |
 | `Cors__AllowedOrigins__0` | `https://urdumeaning.com` |
 | `Cors__AllowedOrigins__1` | `https://www.urdumeaning.com` |
 | `Cors__AllowedOrigins__2` | `https://lughatai-beta-web.azurewebsites.net` |
@@ -242,6 +243,20 @@ cd ..; .\scripts\db_restore_azure.ps1
 ---
 
 ## Admin Operations
+
+### Optional: restrict `/api/admin/*` to known IPs
+All admin routes (`AdminController`) already require `X-Admin-Key`. On top of that, setting
+`Admin__AllowedIps` in Azure App Settings (`api/Controllers/AdminController.cs`, `IsIpAllowed()`)
+adds an IP allowlist: comma-separated exact IPs and/or CIDR ranges, e.g. `1.2.3.4,10.0.0.0/24`.
+Left unset (the default), it's a no-op — nothing changes until you opt in.
+
+**Before setting it:** these curl commands are normally run from wherever the owner (or an agent
+session acting for them) happens to be — a home/office connection or a cloud session's own
+egress IP — which for a residential/mobile connection is usually **not static**. Setting this to
+today's IP can lock out tomorrow's request with no way back in except editing the Azure App
+Setting directly in the Portal (`lughatai-beta-api` → Configuration). Only set it to an IP or
+range you know is stable (e.g. a VPN exit IP, a static office IP), and keep the Portal bookmarked
+as the recovery path.
 
 ### Check word count
 ```bash

@@ -7,8 +7,8 @@
 
 ```
 Last updated : 2027-01-01
-Updated by   : Claude (GA4 + Search Console setup session)
-Repo head    : master @ c60243f (2027-01-01) — merged PR #4 (GA4 analytics), deploy verified live
+Updated by   : Claude (GA4/Search Console + admin IP restriction session)
+Repo head    : master @ 23829a4 (2027-01-01); this session's admin-IP-restriction work is on branch `feature/admin-ip-restriction`, PR pending
 Phase        : LIVE (beta) at urdumeaning.com
 ```
 
@@ -119,14 +119,15 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 
 ## In flight / open
 
-1. **SEO reopening monitoring** — last checked 2026-11-01 via App Insights (now known to have had a telemetry gap, see above); not re-assessed with real numbers this session. `/api/word/*` volume was heavy (up to 155k/week) with thousands of 404s/week as of 2026-11-01. Still worth deciding whether to raise `SITEMAP_WORD_LIMIT`.
+1. **SEO reopening monitoring** — last checked 2026-11-01 via App Insights (now known to have had a telemetry gap, see above); `/api/word/*` volume was heavy (up to 155k/week) with thousands of 404s/week as of 2026-11-01. Re-checked 2027-01-01 (same day telemetry resumed): only 136 requests/24h, 8 of them 404s — much lower, but it's under a day of fresh data, not a trend. Still holding off on raising `SITEMAP_WORD_LIMIT` until a few days of real volume accumulate (see `docs/COST_CONTROLS.md`).
 2. **Semantic repair of Urdu translations** — paused. ~4.3k heuristic "assistant-like" rows remain; classified as review/defer, not confirmed bad. No safe automated bulk fix (see HISTORY 2026-06-02). Don't auto-regenerate.
 3. **Monetization (build Phase 6)** — not started (0/8). Open question ahead of starting: confirmed 2027-01-01 via Cloudflare Web Analytics that real (bot-excluded) traffic is only ~300 visits/30 days, with no proof of demand from the Pakistani/Urdu-speaking target audience specifically (see "Confirmed" note above). GA4 and Google Search Console are now both live (see "Resolved" note above) — check back in a few days to a week once they've accumulated real data, for a second, corroborating read on traffic before deciding whether to pursue organic growth/SEO further or start building Stripe/ads.
 4. **Report inbox** — user reports land in `corrections`; review via `GET /api/admin/corrections`.
 5. **Watch the backup schedule** — confirm next Sunday 2am UTC cron run actually fires and succeeds (see "Resolved" note above; the manual trigger worked, the cron trigger itself isn't proven yet).
 6. **Watch the downsized Postgres server (B1ms)** — check for memory pressure (slow queries, connection errors) over the next few days; resize back to B2s if symptoms appear (see "Resolved" cost note above).
 7. **Consider rate-limiting bot traffic at Cloudflare** — would reduce App Service CPU spikes (currently peaking at 83%) and might make downsizing that plan (B2→B1, ~$16/month more savings) safe too.
-8. **AI team setup (pilot repo):** `app-context.md`, `.github/pull_request_template.md`, and an "AI team roles" section in `AGENTS.md` for the `theta-agents` roles landed on `master` via PR #3 (`740fd1d`, docs/config only, no app code). Its source branch `agents/bootstrap-team-context` was deleted from `origin` 2027-01-01 (already squash-merged, no longer needed). GitHub labels for the team workflow (`ready`, `in-qa`, `needs-decision`, etc.) are not created yet. The known gaps found during the bootstrap are listed at the end of `app-context.md`.
+8. **Admin IP restriction** — implemented, PR pending (`feature/admin-ip-restriction`): `AdminController.IsAuthorized()` now also checks an optional `Admin__AllowedIps` config value (comma-separated IPs/CIDR ranges) before the existing `X-Admin-Key` check. Unset by default — no behavior change until the owner opts in by setting it in Azure App Settings. See `docs/DEPLOYMENT.md` "Admin Operations" for the caveat about dynamic IPs before setting it.
+9. **AI team setup (pilot repo):** `app-context.md`, `.github/pull_request_template.md`, and an "AI team roles" section in `AGENTS.md` for the `theta-agents` roles landed on `master` via PR #3 (`740fd1d`, docs/config only, no app code). Its source branch `agents/bootstrap-team-context` was deleted from `origin` 2027-01-01 (already squash-merged, no longer needed). GitHub labels for the team workflow (`ready`, `in-qa`, `needs-decision`, etc.) are not created yet. The known gaps found during the bootstrap are listed at the end of `app-context.md`.
 
 ### Housekeeping done 2027-01-01
 - Deleted the stale `claude/stoic-gauss-2ai2o1` branch (local + `origin`) — it was already fully merged via PR #2 (`ff5decb`), just a leftover that showed up as "possible unmerged work" in `scripts/agent_status.sh` output.
