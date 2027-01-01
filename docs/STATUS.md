@@ -7,7 +7,7 @@
 
 ```
 Last updated : 2027-01-01
-Updated by   : Claude (live Azure re-verification + backup fix session)
+Updated by   : Claude (live Azure re-verification + backup fix + Cloudflare diagnosis session)
 Repo head    : master @ 98d9081 (2027-01-01) — first code/infra commit since 9793df4 (2026-06-03)
 Phase        : LIVE (beta) at urdumeaning.com
 ```
@@ -49,6 +49,27 @@ Two stacked root causes, both fixed:
 
 After both fixes, a manual run (`gh workflow run`) completed successfully end-to-end: firewall opened, `pg_dump` ran, uploaded `word_definitions_2027-01-01.sql.gz` (141 MB) to `db-backups`, pruned the 3 stale pre-2026-06 backups (now past 12-week retention), closed the firewall rule. Verified directly in Blob storage. The weekly Sunday 2am UTC schedule is active again — worth checking in a few weeks that it actually fires on schedule (manual `workflow_dispatch` succeeding doesn't *prove* the cron trigger itself is healthy, just that the job logic is).
 
+### ✅ Diagnosed 2027-01-01: Cloudflare Workers Builds failure — root cause confirmed, not yet fixed
+
+This turned out to be a real, configured Cloudflare Pages deployment of the `web/` frontend, not meaningless leftover noise as first assumed. Checked directly in the Cloudflare dashboard (`dash.cloudflare.com` → Workers & Pages → `urdumeaning` → Production → build `#cd0b226f`):
+
+- **Build command:** `npm run build:cf`
+- **Deploy command:** `npx wrangler pages deploy .vercel/output/static --project-name urdumeaning`
+- **Root directory:** `web`
+- **Build variables configured:** `SKIP_PWA`, `NODE_VERSION`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`
+
+The build log shows Initializing → Cloning → Installing all succeed, then it fails in 3 seconds at the Build step with:
+```
+npm error Missing script: "build:cf"
+npm error Did you mean this?
+npm error   npm run build # run the "build" package script
+```
+`web/package.json` only has a plain `build` script (`next build`) — no `build:cf`. Someone set this Cloudflare Pages project up expecting a Cloudflare-specific build script (almost certainly meant to wrap `next build` with `@cloudflare/next-on-pages` to produce `.vercel/output/static`), but that script was never added to `web/package.json`, or was removed. This has been failing this exact way on every push since at least PR #2 (2026-11-01) — it is **not** related to anything built via GitHub Actions, and does not block merges (`master` has no branch protection).
+
+This looks like an abandoned/unfinished attempt at mirroring the frontend to Cloudflare Pages (as a CDN-fronted alternative to Azure App Service), inconsistent with the current documented architecture (Cloudflare = DNS only, web served from Azure). **Not fixed — owner decision needed:**
+1. **Disconnect it** in the Cloudflare dashboard (Workers & Pages → `urdumeaning` → Settings → remove the GitHub integration) if Azure-only is intended and this was abandoned, or
+2. **Finish it** by adding a real `build:cf` script to `web/package.json` if a Cloudflare Pages mirror is actually wanted.
+
 ### 🔴 New 2027-01-01: App Insights application-level telemetry gap (~90+ days), cause unconfirmed
 
 `requests` and `dependencies` Log Analytics tables in `lughatai-beta-insights` have **zero rows for the entire 90-day query window except today**, despite the app serving normal traffic throughout (confirmed via App Service platform `Requests` metric, which is independent of the app's telemetry SDK and shows 6k–16k requests/day in December). `APPLICATIONINSIGHTS_CONNECTION_STRING` is set (confirmed non-empty, value not inspected). Telemetry resumed today (2027-01-01, first row 15:15 UTC) for reasons not identified in this session — not obviously tied to anything this session did (app last modified 2026-12-23, before today's docs-only push, and that push touched no `api/`/`web/` code so wouldn't redeploy anyway). **Practical effect:** the engagement/cost analysis from 2026-11-01 (774 OpenAI calls, 849,577 word-page hits, 5 real users, crawler-dominated traffic) cannot be refreshed the same way right now — there's essentially one day of application telemetry to look at. Platform metrics and the DB/API remain trustworthy. Worth a deeper look at the App Insights resource/SDK config if this recurs.
@@ -72,6 +93,7 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 3. **Monetization (build Phase 6)** — not started (0/8). Open question ahead of starting: as of 2026-11-01 only 5 users had ever registered and traffic looked crawler-dominated; not re-verified this session (App Insights gap). Owner may want to confirm there's real organic human demand before building Stripe/ads.
 4. **Report inbox** — user reports land in `corrections`; review via `GET /api/admin/corrections`.
 5. **Watch the backup schedule** — confirm next Sunday 2am UTC cron run actually fires and succeeds (see "Resolved" note above; the manual trigger worked, the cron trigger itself isn't proven yet).
+6. **Cloudflare Workers Builds — decide: disconnect or finish.** Root cause confirmed (missing `build:cf` script), not yet acted on; see "Diagnosed" note above.
 
 ### Housekeeping done 2027-01-01
 - Deleted the stale `claude/stoic-gauss-2ai2o1` branch (local + `origin`) — it was already fully merged via PR #2 (`ff5decb`), just a leftover that showed up as "possible unmerged work" in `scripts/agent_status.sh` output.
@@ -84,7 +106,7 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 - No API unit tests; only 4 Playwright specs. A code/infra change merged to `master` auto-deploys to prod (docs-only changes do not — confirmed this session via `gh run list`, no deploy workflow fired for the 2026-11-01 or 2027-01-01 docs commits).
 - Several hosted-service flags default differently in code vs. docs; production values are only in Azure App Settings (not in repo).
 - Anthropic path unproven; app effectively runs on OpenAI.
-- **Undocumented Cloudflare Workers Builds integration:** GitHub PR checks show a `Workers Builds: urdumeaning` check (Cloudflare account project `urdumeaning`) that fails instantly on PR #2 (docs-only). The repo has no `wrangler` config and docs say Cloudflare is DNS only (prod web is on Azure). Owner should confirm whether this Cloudflare project is intended; if not, disconnect it in the Cloudflare dashboard, otherwise document it in DEPLOYMENT.md. Observed 2026-11-01; cause not confirmed (dashboard not accessible to agents); not re-checked this session.
+- **Cloudflare Workers Builds failing (root cause known, not fixed):** `Workers Builds: urdumeaning` fails on every push — `npm error Missing script: "build:cf"`. It's a real, configured Cloudflare Pages project for `web/` (not a stray leftover), just missing the build script it expects. Doesn't block merges (no branch protection on `master`). See "Diagnosed" note above for full detail and the two fix options. Owner decision needed: disconnect, or finish the `build:cf` script.
 - Legacy docs mention Azure DevOps pipelines (`.azure/`); real CI/CD is GitHub Actions.
 - Datadog is optional/not confirmed active; App Insights is the monitoring source of truth for app-level telemetry, but see the telemetry-gap finding above — platform metrics (`az monitor metrics`) are the more reliable fallback right now. Only retains 90 days regardless — don't trust "since <date>" claims against it; use the DB/API for lifetime cumulative facts instead.
 - Secrets were pasted in chats historically — rotation guidance is in `docs/OPERATIONS.md` (Gmail app password). This recurred 2026-11-01 (`az webapp config appsettings list` with no `--query` filter dumped full plaintext secrets into tool output). **Not repeated this session** — all `appsettings list` calls used `--query` to return only non-secret flag names/values.
@@ -96,7 +118,7 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 3. Decide: keep SEO cap at 1000 or raise — needs fresh traffic numbers once App Insights telemetry is confirmed stable again.
 4. Decide whether to start monetization (build Phase 6) or more content-quality work.
 5. Add a minimal API test project and a CI build/test gate on PRs.
-6. Resolve the Cloudflare Workers Builds question (needs owner to paste dashboard info — not accessible to agents).
+6. Decide on the Cloudflare Workers Builds project — root cause now known (see above): disconnect it, or add the missing `build:cf` script to finish the Cloudflare Pages mirror.
 
 ## Open questions for owner
 
