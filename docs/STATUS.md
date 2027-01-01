@@ -7,8 +7,8 @@
 
 ```
 Last updated : 2027-01-01
-Updated by   : Claude (GA4 analytics setup session)
-Repo head    : master @ d8cd8c0 (2027-01-01); this session's GA4 work is on branch `feature/ga4-analytics`, PR open, not yet merged
+Updated by   : Claude (GA4 + Search Console setup session)
+Repo head    : master @ c60243f (2027-01-01) — merged PR #4 (GA4 analytics), deploy verified live
 Phase        : LIVE (beta) at urdumeaning.com
 ```
 
@@ -94,9 +94,11 @@ Google Search Console and GA4/Plausible were never actually turned on in product
 - This quantifies and confirms the 2026-11-01 engagement reality check rather than changing its conclusion: **organic human usage is real but small (order of 10/day), and the product has no proof yet of meaningful demand from its intended Pakistani/Urdu-speaking audience specifically.**
 - Recommended before any further traffic-dependent decision: turn on GA4 (env var already coded, just needs a Measurement ID) and verify a Google Search Console property (DNS TXT record via Cloudflare) to get forward-looking, corroborating numbers — neither was ever set up.
 
-### 🟡 In progress 2027-01-01: GA4 turned on — PR open, not yet merged
+### ✅ Resolved 2027-01-01: GA4 + Google Search Console turned on (owner-confirmed)
 
-Created a new GA4 property (account `ThetaFoundry`, property `UrduMeaning`, Web stream `https://urdumeaning.com`, Measurement ID `G-YGQ1KFN43Z`) under the owner's personal Google account. Real finding: the frontend's `NEXT_PUBLIC_GA_MEASUREMENT_ID` code path (`web/components/AnalyticsScripts.tsx`) has existed since the 2026-05-24 launch but was never wired up — and critically, setting it as an Azure App Setting on `lughatai-beta-web` would **not** have worked, since Next.js bakes `NEXT_PUBLIC_*` vars in at build time, not runtime. Fixed by adding it as a build-time `env:` var in `.github/workflows/deploy-web.yml` instead (see `docs/CONFIG.md`). Also updated the privacy policy's Cookies section, which previously said "we do not set any tracking or advertising cookies" — false once GA4 ships. PR: `feature/ga4-analytics` branch, not yet merged — merging will trigger a real web redeploy. After merge, verify in GA4's Realtime report that traffic is landing. Google Search Console (the other half of the 2027-01-01 recommendation above) is not done yet.
+**GA4:** Created a new GA4 property (account `ThetaFoundry`, property `UrduMeaning`, Web stream `https://urdumeaning.com`, Measurement ID `G-YGQ1KFN43Z`) under the owner's personal Google account. Real finding: the frontend's `NEXT_PUBLIC_GA_MEASUREMENT_ID` code path (`web/components/AnalyticsScripts.tsx`) has existed since the 2026-05-24 launch but was never wired up — and critically, setting it as an Azure App Setting on `lughatai-beta-web` would **not** have worked, since Next.js bakes `NEXT_PUBLIC_*` vars in at build time, not runtime. Fixed by adding it as a build-time `env:` var in `.github/workflows/deploy-web.yml` instead (see `docs/CONFIG.md`). Also updated the privacy policy's Cookies section, which previously said "we do not set any tracking or advertising cookies" — false once GA4 ships. Merged via PR #4 (owner-confirmed), triggered a real web redeploy, verified live: `gtag.js?id=G-YGQ1KFN43Z` loads and `window.dataLayer` populates on urdumeaning.com.
+
+**Google Search Console:** Added `urdumeaning.com` as a Domain property (covers all subdomains/protocols), verified ownership via a DNS TXT record added directly in Cloudflare (declined Google's one-click "authorize Google to access your Cloudflare DNS account" OAuth option to avoid granting that access). Submitted the current sitemap `https://urdumeaning.com/sitemap.xml` — processed successfully, **1,004 pages discovered**. Real finding: Search Console auto-surfaced a stale sitemap submission from 2023, `https://urdumeaning.com/sitemap_index.xml`, last successfully read 2025-01-15 — that path now 404s (verified via `curl`), almost certainly a leftover from a pre-Next.js version of the site. Removed it from Search Console as housekeeping. Search Console's Performance/Indexing reports need a day or so to start populating (both showed "Processing data" at setup time).
 
 ### ✅ Resolved 2027-01-01: Azure cost reviewed, Postgres downsized — saves ~$44/month
 
@@ -119,7 +121,7 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 
 1. **SEO reopening monitoring** — last checked 2026-11-01 via App Insights (now known to have had a telemetry gap, see above); not re-assessed with real numbers this session. `/api/word/*` volume was heavy (up to 155k/week) with thousands of 404s/week as of 2026-11-01. Still worth deciding whether to raise `SITEMAP_WORD_LIMIT`.
 2. **Semantic repair of Urdu translations** — paused. ~4.3k heuristic "assistant-like" rows remain; classified as review/defer, not confirmed bad. No safe automated bulk fix (see HISTORY 2026-06-02). Don't auto-regenerate.
-3. **Monetization (build Phase 6)** — not started (0/8). Open question ahead of starting: confirmed 2027-01-01 via Cloudflare Web Analytics that real (bot-excluded) traffic is only ~300 visits/30 days, with no proof of demand from the Pakistani/Urdu-speaking target audience specifically (see "Confirmed" note above). Owner should decide whether to pursue organic growth/SEO further before building Stripe/ads, or turn on GA4 + Search Console first for corroborating data.
+3. **Monetization (build Phase 6)** — not started (0/8). Open question ahead of starting: confirmed 2027-01-01 via Cloudflare Web Analytics that real (bot-excluded) traffic is only ~300 visits/30 days, with no proof of demand from the Pakistani/Urdu-speaking target audience specifically (see "Confirmed" note above). GA4 and Google Search Console are now both live (see "Resolved" note above) — check back in a few days to a week once they've accumulated real data, for a second, corroborating read on traffic before deciding whether to pursue organic growth/SEO further or start building Stripe/ads.
 4. **Report inbox** — user reports land in `corrections`; review via `GET /api/admin/corrections`.
 5. **Watch the backup schedule** — confirm next Sunday 2am UTC cron run actually fires and succeeds (see "Resolved" note above; the manual trigger worked, the cron trigger itself isn't proven yet).
 6. **Watch the downsized Postgres server (B1ms)** — check for memory pressure (slow queries, connection errors) over the next few days; resize back to B2s if symptoms appear (see "Resolved" cost note above).
