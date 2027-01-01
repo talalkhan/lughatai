@@ -1,6 +1,7 @@
 using Dapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -113,6 +114,9 @@ public class AdminController : ControllerBase
 
     private bool IsAuthorized()
     {
+        if (!IsIpAllowed())
+            return false;
+
         var expectedKey = _config["Admin:ApiKey"];
         Request.Headers.TryGetValue("X-Admin-Key", out var providedKey);
         if (string.IsNullOrEmpty(expectedKey))
@@ -126,6 +130,39 @@ public class AdminController : ControllerBase
         var providedBytes = Encoding.UTF8.GetBytes(provided);
         return expectedBytes.Length == providedBytes.Length
             && CryptographicOperations.FixedTimeEquals(expectedBytes, providedBytes);
+    }
+
+    // Optional second factor on top of the admin key: Admin:AllowedIps in config
+    // (comma-separated exact IPs and/or CIDR ranges, e.g. "1.2.3.4,10.0.0.0/24").
+    // Left unset, this is a no-op so it can never lock the owner out by accident —
+    // it only takes effect once the owner configures it in Azure App Settings.
+    private bool IsIpAllowed()
+    {
+        var allowedIps = _config["Admin:AllowedIps"];
+        if (string.IsNullOrWhiteSpace(allowedIps))
+            return true;
+
+        var remoteIp = HttpContext.Connection.RemoteIpAddress;
+        if (remoteIp == null)
+            return false;
+
+        if (remoteIp.IsIPv4MappedToIPv6)
+            remoteIp = remoteIp.MapToIPv4();
+
+        foreach (var entry in allowedIps.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (entry.Contains('/'))
+            {
+                if (IPNetwork.TryParse(entry, out var network) && network.Contains(remoteIp))
+                    return true;
+            }
+            else if (IPAddress.TryParse(entry, out var exact) && exact.Equals(remoteIp))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
 

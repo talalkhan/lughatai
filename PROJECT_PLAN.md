@@ -133,6 +133,7 @@ Not blockers. Proposed for the owner to prioritize; turn into issues when the te
 
 > Agent: if you have a question that blocks progress, add it here and continue with unblocked tasks.
 
-1. Should the admin endpoints (`/api/admin/*`) be IP-restricted in addition to the `X-Admin-Key` header? Still just the header today — see `docs/DEPLOYMENT.md`.
-
 <!-- Removed 2027-01-01 as resolved/moot: word-frequency seed list (SCOWL+WordNet already used, ~186k words generated, well past the original 10k seed), Azure region (live in UAE North), Datadog plan (App Insights is the monitoring source of truth; Datadog unconfirmed/not in use) -->
+<!-- Removed 2027-01-01: admin IP restriction — code now supports an optional `Admin__AllowedIps` allowlist on top of `X-Admin-Key` (PR pending), unset/no-op by default. Owner decision needed before *setting* it: identify a stable IP/range (see docs/DEPLOYMENT.md "Admin Operations" caveat about dynamic residential IPs locking yourself out). -->
+
+2. **Raise `SITEMAP_WORD_LIMIT`?** Still open — blocked on real traffic data. GA4 + Search Console went live 2027-01-01 (same day); App Insights telemetry also only resumed 2027-01-01 after a ~90-day gap. Same-day check (2027-01-01): only 136 `/api/word/*` requests in 24h, 8 of them 404s — far too small/fresh a sample to act on (see `docs/COST_CONTROLS.md` "keep an eye on `/api/word/*` request volume and 404s before raising further"). Re-check in a few days once GA4/Search Console/App Insights have a real multi-day trend.
