@@ -116,6 +116,17 @@ Also in flight outside the numbered phases: data-quality work (semantic repair o
 
 *None currently.*
 
+### Engineering hygiene backlog (found during the AI team bootstrap, 2027-01-01)
+
+Not blockers. Proposed for the owner to prioritize; turn into issues when the team labels exist.
+
+- [ ] CI on PRs: lint, `next build`, and a minimal API build/test gate (only `docs-freshness.yml` runs on PRs today)
+- [ ] Branch protection on `master` (owner setting): require PRs and required checks
+- [ ] A preview or staging environment so QA does not need production
+- [ ] API unit test project; run the Playwright specs in CI; add specs for accounts, favorites, flashcards, quiz, audio, report-an-error
+- [ ] Fix stale line in `docs/ARCHITECTURE.md` (says production generation is OFF; policy is ON, see `docs/COST_CONTROLS.md`)
+- [ ] Create team workflow labels in GitHub (`scripts/setup-labels.sh` in theta-agents)
+
 ---
 
 ## Questions for Owner (ThetaFoundry)

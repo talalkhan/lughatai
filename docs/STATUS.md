@@ -7,8 +7,8 @@
 
 ```
 Last updated : 2027-01-01
-Updated by   : Claude (Azure cost review + DB downsize session)
-Repo head    : master @ dc0ad5d (2027-01-01) — docs-only since 98d9081; this session's DB resize was an Azure setting change, not a code commit
+Updated by   : Claude (merged Azure cost review + DB downsize session with AI team bootstrap session)
+Repo head    : master @ merge of 5711819 + 740fd1d (2027-01-01) — docs-only since 98d9081; this session's DB resize was an Azure setting change, not a code commit
 Phase        : LIVE (beta) at urdumeaning.com
 ```
 
@@ -120,6 +120,7 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 5. **Watch the backup schedule** — confirm next Sunday 2am UTC cron run actually fires and succeeds (see "Resolved" note above; the manual trigger worked, the cron trigger itself isn't proven yet).
 6. **Watch the downsized Postgres server (B1ms)** — check for memory pressure (slow queries, connection errors) over the next few days; resize back to B2s if symptoms appear (see "Resolved" cost note above).
 7. **Consider rate-limiting bot traffic at Cloudflare** — would reduce App Service CPU spikes (currently peaking at 83%) and might make downsizing that plan (B2→B1, ~$16/month more savings) safe too.
+8. **AI team setup (pilot repo):** `app-context.md`, `.github/pull_request_template.md`, and an "AI team roles" section in `AGENTS.md` for the `theta-agents` roles landed on `master` via PR #3 (`740fd1d`, docs/config only, no app code). GitHub labels for the team workflow (`ready`, `in-qa`, `needs-decision`, etc.) are not created yet. The known gaps found during the bootstrap are listed at the end of `app-context.md`.
 
 ### Housekeeping done 2027-01-01
 - Deleted the stale `claude/stoic-gauss-2ai2o1` branch (local + `origin`) — it was already fully merged via PR #2 (`ff5decb`), just a leftover that showed up as "possible unmerged work" in `scripts/agent_status.sh` output.

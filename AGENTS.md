@@ -38,6 +38,7 @@ Follow the guardrails below and `docs/CONVENTIONS.md`. Work on the branch you we
 | `docs/OPERATIONS.md` | Local dev, DB backup/restore, word-population pipeline, report-email setup | When procedures change |
 | `docs/DEPLOYMENT.md` | Azure beta deployment, secrets, app settings, admin ops | When infra changes |
 | `docs/CONFIG.md` | Config/env templates | When config keys change |
+| `app-context.md` | Approved stack, commands, critical user flows, fragile areas and known gaps, for the AI team roles (see below) | When stack or commands change |
 | `docs/CONVENTIONS.md` | Backend/frontend code conventions | Rarely |
 | `docs/DECISIONS.md` | Locked decisions + phase-numbering key | Only by owner instruction |
 | `docs/HISTORY.md` | Append-only work log and detailed past notes (incidents, data-quality work) | Append only |
@@ -61,3 +62,12 @@ Follow the guardrails below and `docs/CONVENTIONS.md`. Work on the branch you we
 - Production: Azure UAE North, `lughatai-beta-api` / `lughatai-beta-web`, Postgres `lughatai-beta-db`, App Insights `lughatai-beta-insights`.
 - Scripts in `scripts/` are mostly PowerShell and need production credentials most agents lack.
 - "Phase" is ambiguous (product vs build) — see `docs/DECISIONS.md`.
+
+## AI team roles (theta-agents)
+
+The owner also runs a team of role-based agents (product owner, architect, engineer, code reviewer, QA, DevOps, dispatcher) defined in the private repo `talalkhan/theta-agents` and installed on the owner's machine. When you are asked to act as one of them (for example "Maya, verify issue 42"), read that repo's `roles/_shared.md` and the role file, then also read `app-context.md` here.
+
+- This file and the guardrails above always win over a role file. The roles' own rules only add constraints: the owner reviews and merges every PR, and roles never push to `master`.
+- Roles use GitHub issues, branches, and PRs. Branches are named `issue-<n>-<slug>`. PRs use `.github/pull_request_template.md`.
+- The session protocol above (read `docs/STATUS.md` first; update `docs/STATUS.md`, `PROJECT_PLAN.md`, `docs/HISTORY.md` before finishing) applies to every role.
+- A merge to `master` that touches `api/**` or `web/**` deploys to production, so QA and the code reviewer must sign off before the owner is asked to merge.
