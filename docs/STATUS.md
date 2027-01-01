@@ -7,7 +7,7 @@
 
 ```
 Last updated : 2027-01-01
-Updated by   : Claude (live Azure re-verification + backup fix + Cloudflare cleanup session)
+Updated by   : Claude (AI team bootstrap session: app-context.md, PR template, AGENTS.md team section; docs only)
 Repo head    : master @ 98d9081 (2027-01-01) — first code/infra commit since 9793df4 (2026-06-03)
 Phase        : LIVE (beta) at urdumeaning.com
 ```
@@ -99,6 +99,7 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 3. **Monetization (build Phase 6)** — not started (0/8). Open question ahead of starting: as of 2026-11-01 only 5 users had ever registered and traffic looked crawler-dominated; not re-verified this session (App Insights gap). Owner may want to confirm there's real organic human demand before building Stripe/ads.
 4. **Report inbox** — user reports land in `corrections`; review via `GET /api/admin/corrections`.
 5. **Watch the backup schedule** — confirm next Sunday 2am UTC cron run actually fires and succeeds (see "Resolved" note above; the manual trigger worked, the cron trigger itself isn't proven yet).
+6. **AI team setup (pilot repo):** branch `agents/bootstrap-team-context` adds `app-context.md`, `.github/pull_request_template.md`, and an "AI team roles" section in `AGENTS.md` for the `theta-agents` roles. Docs/config only, no app code, so merging it does not deploy. Not merged until the owner reviews it. GitHub labels for the team workflow (`ready`, `in-qa`, `needs-decision`, etc.) are not created yet. The known gaps found during the bootstrap are listed at the end of `app-context.md`.
 
 ### Housekeeping done 2027-01-01
 - Deleted the stale `claude/stoic-gauss-2ai2o1` branch (local + `origin`) — it was already fully merged via PR #2 (`ff5decb`), just a leftover that showed up as "possible unmerged work" in `scripts/agent_status.sh` output.
