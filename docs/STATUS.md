@@ -7,8 +7,8 @@
 
 ```
 Last updated : 2027-01-01
-Updated by   : Claude (merge + dispatcher digest + stale-branch cleanup session)
-Repo head    : master @ 22f882e (2027-01-01) — merge of 5711819 + 740fd1d; docs-only since 98d9081, no code/infra commits this session
+Updated by   : Claude (GA4 analytics setup session)
+Repo head    : master @ d8cd8c0 (2027-01-01); this session's GA4 work is on branch `feature/ga4-analytics`, PR open, not yet merged
 Phase        : LIVE (beta) at urdumeaning.com
 ```
 
@@ -93,6 +93,10 @@ Google Search Console and GA4/Plausible were never actually turned on in product
 - Raw-traffic breakdown backing this up: top user agents include Baiduspider (46.3k), bingbot (19.4k), five variants of Meta's AI crawler (`meta-webindexer`/`meta-externalagent`, ~24.3k combined), Applebot (3.0k), an "Unknown/Others" browser bucket (82.4k), plus many "Chrome" UAs with the `X.0.0.0` version-string pattern typical of scraping tools/headless browsers rather than real Chrome (real Chrome never ships a bare `.0.0.0` build number). Pakistan — the actual target market for an English→Urdu dictionary — ranks 19th of the top 20 countries by raw pageviews (0.4%), behind Kazakhstan and Peru.
 - This quantifies and confirms the 2026-11-01 engagement reality check rather than changing its conclusion: **organic human usage is real but small (order of 10/day), and the product has no proof yet of meaningful demand from its intended Pakistani/Urdu-speaking audience specifically.**
 - Recommended before any further traffic-dependent decision: turn on GA4 (env var already coded, just needs a Measurement ID) and verify a Google Search Console property (DNS TXT record via Cloudflare) to get forward-looking, corroborating numbers — neither was ever set up.
+
+### 🟡 In progress 2027-01-01: GA4 turned on — PR open, not yet merged
+
+Created a new GA4 property (account `ThetaFoundry`, property `UrduMeaning`, Web stream `https://urdumeaning.com`, Measurement ID `G-YGQ1KFN43Z`) under the owner's personal Google account. Real finding: the frontend's `NEXT_PUBLIC_GA_MEASUREMENT_ID` code path (`web/components/AnalyticsScripts.tsx`) has existed since the 2026-05-24 launch but was never wired up — and critically, setting it as an Azure App Setting on `lughatai-beta-web` would **not** have worked, since Next.js bakes `NEXT_PUBLIC_*` vars in at build time, not runtime. Fixed by adding it as a build-time `env:` var in `.github/workflows/deploy-web.yml` instead (see `docs/CONFIG.md`). Also updated the privacy policy's Cookies section, which previously said "we do not set any tracking or advertising cookies" — false once GA4 ships. PR: `feature/ga4-analytics` branch, not yet merged — merging will trigger a real web redeploy. After merge, verify in GA4's Realtime report that traffic is landing. Google Search Console (the other half of the 2027-01-01 recommendation above) is not done yet.
 
 ### ✅ Resolved 2027-01-01: Azure cost reviewed, Postgres downsized — saves ~$44/month
 
