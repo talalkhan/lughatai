@@ -69,5 +69,7 @@ GOOGLE_SITE_VERIFICATION=
 BING_SITE_VERIFICATION=
 ```
 
+**Note on `NEXT_PUBLIC_*` vars in production:** Next.js bakes `NEXT_PUBLIC_*` values into the build at compile time, not at runtime — setting one in Azure App Settings on `lughatai-beta-web` has no effect. Production values for these must be set as `env:` on the `Build` step in `.github/workflows/deploy-web.yml` instead (`NEXT_PUBLIC_GA_MEASUREMENT_ID` is set there as of 2027-01-01; it's a public client-side ID, not a secret, so it's fine to keep in the workflow file in plain text).
+
 ---
 

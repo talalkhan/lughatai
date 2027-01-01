@@ -80,12 +80,26 @@ export default function PrivacyPage() {
             </div>
             <div>
               <h3 className="font-medium text-gray-800 dark:text-gray-200 mb-1">
-                Cookies
+                Cookies and analytics
               </h3>
               <p>
-                We do not set any tracking or advertising cookies. We may use
-                small functional cookies (e.g. for session management once
-                accounts are introduced in a future update).
+                We use Google Analytics (GA4) to understand aggregate traffic
+                and usage patterns, such as how many people visit the site and
+                which pages they read. GA4 sets cookies in your browser and
+                collects data including your IP address (anonymized), browser
+                and device type, pages visited, and approximate location. This
+                data is not linked to your identity or used for advertising.
+                See{" "}
+                <a
+                  href="https://policies.google.com/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  Google&apos;s Privacy Policy
+                </a>{" "}
+                for details. We also use small functional cookies for session
+                management for registered accounts.
               </p>
             </div>
           </div>
