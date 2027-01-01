@@ -7,8 +7,8 @@
 
 ```
 Last updated : 2027-01-01
-Updated by   : Claude (Cloudflare traffic/engagement analysis session)
-Repo head    : master @ dc0ad5d (2027-01-01) — docs-only since 98d9081
+Updated by   : Claude (Azure cost review + DB downsize session)
+Repo head    : master @ dc0ad5d (2027-01-01) — docs-only since 98d9081; this session's DB resize was an Azure setting change, not a code commit
 Phase        : LIVE (beta) at urdumeaning.com
 ```
 
@@ -94,6 +94,15 @@ Google Search Console and GA4/Plausible were never actually turned on in product
 - This quantifies and confirms the 2026-11-01 engagement reality check rather than changing its conclusion: **organic human usage is real but small (order of 10/day), and the product has no proof yet of meaningful demand from its intended Pakistani/Urdu-speaking audience specifically.**
 - Recommended before any further traffic-dependent decision: turn on GA4 (env var already coded, just needs a Measurement ID) and verify a Google Search Console property (DNS TXT record via Cloudflare) to get forward-looking, corroborating numbers — neither was ever set up.
 
+### ✅ Resolved 2027-01-01: Azure cost reviewed, Postgres downsized — saves ~$44/month
+
+Owner asked about Azure hosting cost given the low real-traffic numbers above. Found via Cost Management API: steady **~$96/month** for 6 straight months (Jul–Dec 2026), broken down as Postgres compute $58.78 + Postgres storage $4.42 + App Service (hosts both API and web) $32.74 + negligible storage/speech. Checked 30-day utilization before touching anything:
+
+- **Postgres (B2s, 2 vCore/4GiB):** CPU averaged 4.6% (peaks 18–45%), storage 17% used, connections averaged 10 (peak 31) — heavily over-provisioned for a largely-static 186k-row dataset with ~10 real visits/day. Memory averaged 52% (peak 71.5%) — likely OS/Postgres page-cache opportunism rather than a hard requirement, but the one thing worth watching post-downsize.
+- **App Service (B2, 2 vCore):** CPU averaged 7.95% but **peaked at 83%** at least once in 30 days, memory averaged 54% (peak 81%). Given real human traffic is ~10/day, that CPU spike is almost certainly bot/crawler bursts, not people. **Not downsized** — halving to B1 (1 vCore) risked real slowdowns during those spikes; cutting bot traffic at the Cloudflare edge first would make this safer to revisit later, for an additional ~$16/month.
+
+**Action taken (owner-confirmed):** resized Postgres from `Standard_B2s` to `Standard_B1ms` via `az postgres flexible-server update --sku-name Standard_B1ms --tier Burstable`. Took a few minutes (one restart, no data loss — confirmed a same-day backup existed first, `word_definitions_2027-01-01.sql.gz`). Verified healthy immediately after: homepage, a direct word lookup, and `/api/browse` (a real DB query) all returned 200 OK at normal speed. **New steady-state cost: ~$52/month (down from ~$96, a 46% cut, ~$530/year saved)**. Worth checking back in a day or two for any memory-pressure symptoms (slow queries, connection errors) — fully reversible by resizing back to B2s if so.
+
 ### ⚠️ Secrets were displayed in this session
 
 The `az webapp config appsettings list` commands used to verify the above returned full plaintext values (Admin API key, Anthropic key, OpenAI key, Jwt secret, Blob account key, Speech key, Gmail SMTP app password, Postgres connection string). They were not deliberately echoed to the user, but appeared in raw tool output. Per the existing guidance in `docs/OPERATIONS.md`, treat these as exposed and consider rotating, especially the Gmail SMTP app password and Admin API key.
@@ -109,6 +118,8 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 3. **Monetization (build Phase 6)** — not started (0/8). Open question ahead of starting: confirmed 2027-01-01 via Cloudflare Web Analytics that real (bot-excluded) traffic is only ~300 visits/30 days, with no proof of demand from the Pakistani/Urdu-speaking target audience specifically (see "Confirmed" note above). Owner should decide whether to pursue organic growth/SEO further before building Stripe/ads, or turn on GA4 + Search Console first for corroborating data.
 4. **Report inbox** — user reports land in `corrections`; review via `GET /api/admin/corrections`.
 5. **Watch the backup schedule** — confirm next Sunday 2am UTC cron run actually fires and succeeds (see "Resolved" note above; the manual trigger worked, the cron trigger itself isn't proven yet).
+6. **Watch the downsized Postgres server (B1ms)** — check for memory pressure (slow queries, connection errors) over the next few days; resize back to B2s if symptoms appear (see "Resolved" cost note above).
+7. **Consider rate-limiting bot traffic at Cloudflare** — would reduce App Service CPU spikes (currently peaking at 83%) and might make downsizing that plan (B2→B1, ~$16/month more savings) safe too.
 
 ### Housekeeping done 2027-01-01
 - Deleted the stale `claude/stoic-gauss-2ai2o1` branch (local + `origin`) — it was already fully merged via PR #2 (`ff5decb`), just a leftover that showed up as "possible unmerged work" in `scripts/agent_status.sh` output.
