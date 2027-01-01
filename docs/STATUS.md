@@ -3,12 +3,12 @@
 > **The first thing to read after AGENTS.md.** Keep it short and true. Update at the end of every session.
 > Items marked *(as of DATE)* come from docs/people, not from a live check — the repo cannot see Azure. Re-verify before quoting them as fact.
 > **App Insights (`lughatai-beta-insights`) retains only 90 days — AND it has a telemetry gap.** As of 2027-01-01, the `requests`/`dependencies` tables only have data starting *today*; nothing for the prior ~90 days despite the app serving normal traffic the whole time (confirmed via platform-level App Service metrics). Don't trust any App-Insights-sourced "since <date>" claim below 2027-01-01 — the app-level telemetry pipe was effectively empty until today, cause unconfirmed. Platform metrics (`az monitor metrics`) and the DB/API remain reliable.
-> **🔴 DB backups have not run since 2026-06-07 (~7 months).** See Production snapshot below — fix before any destructive DB operation.
+> **✅ DB backups fixed 2027-01-01.** Was dead since 2026-06-07 — see "Resolved" note below. Weekly schedule is active again and a fresh backup exists.
 
 ```
 Last updated : 2027-01-01
-Updated by   : Claude (live Azure re-verification session)
-Repo head    : master @ 0936abd (2027-01-01) — docs-only since 9793df4 (2026-06-03); no code/infra commits in that gap
+Updated by   : Claude (live Azure re-verification + backup fix session)
+Repo head    : master @ 98d9081 (2027-01-01) — first code/infra commit since 9793df4 (2026-06-03)
 Phase        : LIVE (beta) at urdumeaning.com
 ```
 
@@ -33,7 +33,7 @@ UrduMeaning is live in beta. English-to-Urdu entries are AI-generated once and s
 | App Service state (API + web) | Both `Running`, `availabilityState: Normal`, last modified 2026-12-23 | healthy |
 | Platform-level `Requests` metric (API, `az monitor metrics`, independent of App Insights SDK) | ~6k–16k/day through Dec 2026, trending down to ~3.1k on 2026-12-31 | App is genuinely serving normal traffic the whole time — see telemetry gap below |
 | App Insights `requests`/`dependencies` tables, 90-day query window | **Only today (2027-01-01) has any rows** — 201 requests total, 0 to `api.openai.com`/`api.anthropic.com` | 🔴 New finding — see "App Insights telemetry gap" below. The 774-OpenAI-calls / 849,577-word-hits / 5-users figures from 2026-11-01 can no longer be cross-checked this way; not re-derived this session |
-| DB backups in `db-backups` blob container | **Only 3 files total, newest `word_definitions_2026-06-07.sql.gz`** | 🔴 New finding — no backup in ~7 months despite documented weekly/12-week-retention policy, see below |
+| DB backups in `db-backups` blob container | **Fixed this session** — fresh backup `word_definitions_2027-01-01.sql.gz` (141 MB) now present, stale pre-2026-06 backups auto-pruned by the same run | Was dead since 2026-06-07; see "Resolved" note below |
 | Hosting | Azure UAE North, B2 plan, Cloudflare DNS | unchanged |
 | Report emails | Gmail SMTP to admin; `Notifications__Email__Enabled=true` in Azure | matches |
 
@@ -41,9 +41,13 @@ UrduMeaning is live in beta. English-to-Urdu entries are AI-generated once and s
 
 Owner confirmed the real policy: generate any approved word on cache miss no matter who/what triggers the lookup — `RequireApprovedWord` is the actual safety control, not `Enabled`. Still true as of 2027-01-01, re-verified above.
 
-### 🔴 New 2027-01-01: DB backups have not run since 2026-06-07 (~7 months)
+### ✅ Resolved 2027-01-01: DB backups were dead since 2026-06-07 (~7 months) — now fixed
 
-`.github/workflows/backup-database.yml` runs weekly (`0 2 * * 0`) and uploads to the `db-backups` blob container with documented 12-week retention. In fact: it ran successfully through 2026-06-07, then failed every week from 2026-06-14 through 2026-08-09 (reason not yet diagnosed — old runs, not re-investigated), and then **stopped running entirely**. `gh workflow list --all` shows it as `disabled_inactivity`: GitHub auto-disables scheduled workflows after ~60 days with no repository commits, which matches the repo's quiet period between `9793df4` (2026-06-03) and the next commit on 2026-11-01. It was never manually re-enabled when commits resumed. Only 3 backup files exist in Blob storage total (2026-05-24, 2026-05-31, 2026-06-07) — the newest usable backup is **~7 months stale** and predates most of the current ~186k-word dataset and all current user activity. **Do not run any destructive DB operation until this is fixed and a fresh backup exists** (AGENTS.md guardrail #3). Fix = re-enable the workflow (`gh workflow enable "Backup Database to Azure Blob Storage"`) and trigger one run now (`gh workflow run`) — not done yet this session, needs owner confirmation since it changes CI/CD config.
+Two stacked root causes, both fixed:
+1. **CLI syntax break (the real original cause):** `.github/workflows/backup-db.yml`'s "Open firewall for runner" / "Remove firewall rule" steps called `az postgres flexible-server firewall-rule create/delete --name lughatai-beta-db --rule-name AllowGHBackup`. Azure CLI 2.86.0 (the version GitHub-hosted runners now carry) shipped the documented breaking change for this command: `--rule-name/-r` was removed, `--name/-n` is now the *firewall rule* name, and `--server-name/-s` is now required for the *server*. The old syntax started erroring (`--server-name/-s required`) from the first run after runners picked up 2.86.0 — matching the failures from 2026-06-14 through 2026-08-09. Fixed in commit `98d9081`: now `--server-name lughatai-beta-db --name AllowGHBackup`.
+2. **GitHub auto-disabled the schedule on top of that:** after the failures, the repo went quiet (`9793df4` 2026-06-03 → next commit 2026-11-01), and GitHub auto-disables scheduled workflows after ~60 days with no repository commits. `gh workflow list --all` showed `disabled_inactivity`; it was never manually re-enabled when commits resumed. Fixed by `gh workflow enable "Backup Database to Azure Blob Storage"`.
+
+After both fixes, a manual run (`gh workflow run`) completed successfully end-to-end: firewall opened, `pg_dump` ran, uploaded `word_definitions_2027-01-01.sql.gz` (141 MB) to `db-backups`, pruned the 3 stale pre-2026-06 backups (now past 12-week retention), closed the firewall rule. Verified directly in Blob storage. The weekly Sunday 2am UTC schedule is active again — worth checking in a few weeks that it actually fires on schedule (manual `workflow_dispatch` succeeding doesn't *prove* the cron trigger itself is healthy, just that the job logic is).
 
 ### 🔴 New 2027-01-01: App Insights application-level telemetry gap (~90+ days), cause unconfirmed
 
@@ -63,19 +67,19 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 
 ## In flight / open
 
-1. **🔴 Fix DB backups — top priority.** No fresh backup exists; see production snapshot above. Needs: re-enable the GitHub Actions schedule, trigger a run, and confirm it succeeds (the pre-disable failures from 2026-06-14–2026-08-09 aren't diagnosed — may recur).
-2. **SEO reopening monitoring** — last checked 2026-11-01 via App Insights (now known to have a telemetry gap, see above); not re-assessed with real numbers this session. `/api/word/*` volume was heavy (up to 155k/week) with thousands of 404s/week as of 2026-11-01. Still worth deciding whether to raise `SITEMAP_WORD_LIMIT`.
-3. **Semantic repair of Urdu translations** — paused. ~4.3k heuristic "assistant-like" rows remain; classified as review/defer, not confirmed bad. No safe automated bulk fix (see HISTORY 2026-06-02). Don't auto-regenerate.
-4. **Monetization (build Phase 6)** — not started (0/8). Open question ahead of starting: as of 2026-11-01 only 5 users had ever registered and traffic looked crawler-dominated; not re-verified this session (App Insights gap). Owner may want to confirm there's real organic human demand before building Stripe/ads.
-5. **Report inbox** — user reports land in `corrections`; review via `GET /api/admin/corrections`.
+1. **SEO reopening monitoring** — last checked 2026-11-01 via App Insights (now known to have had a telemetry gap, see above); not re-assessed with real numbers this session. `/api/word/*` volume was heavy (up to 155k/week) with thousands of 404s/week as of 2026-11-01. Still worth deciding whether to raise `SITEMAP_WORD_LIMIT`.
+2. **Semantic repair of Urdu translations** — paused. ~4.3k heuristic "assistant-like" rows remain; classified as review/defer, not confirmed bad. No safe automated bulk fix (see HISTORY 2026-06-02). Don't auto-regenerate.
+3. **Monetization (build Phase 6)** — not started (0/8). Open question ahead of starting: as of 2026-11-01 only 5 users had ever registered and traffic looked crawler-dominated; not re-verified this session (App Insights gap). Owner may want to confirm there's real organic human demand before building Stripe/ads.
+4. **Report inbox** — user reports land in `corrections`; review via `GET /api/admin/corrections`.
+5. **Watch the backup schedule** — confirm next Sunday 2am UTC cron run actually fires and succeeds (see "Resolved" note above; the manual trigger worked, the cron trigger itself isn't proven yet).
 
 ### Housekeeping done 2027-01-01
 - Deleted the stale `claude/stoic-gauss-2ai2o1` branch (local + `origin`) — it was already fully merged via PR #2 (`ff5decb`), just a leftover that showed up as "possible unmerged work" in `scripts/agent_status.sh` output.
 - Pruned `PROJECT_PLAN.md`'s "Questions for Owner": removed 3 of 4 as resolved/moot (word-frequency seed list, Azure region, Datadog plan). Kept the admin-endpoint IP-restriction question — still open, verified against `docs/DEPLOYMENT.md` (admin routes are still header-key-only, no IP restriction found anywhere in `docs/`).
+- **Fixed dead DB backups** (see "Resolved" note above) — CLI syntax fix in `backup-db.yml` + re-enabled the GitHub Actions schedule + triggered and verified a fresh backup.
 
 ## Risks & known gaps
 
-- **🔴 DB backups dead since 2026-06-07** — see above, top priority.
 - **🔴 App Insights app-level telemetry gap, ~90+ days, cause unconfirmed** — see above. Re-check this in a few weeks to see if it's stable now that it's flowing again.
 - No API unit tests; only 4 Playwright specs. A code/infra change merged to `master` auto-deploys to prod (docs-only changes do not — confirmed this session via `gh run list`, no deploy workflow fired for the 2026-11-01 or 2027-01-01 docs commits).
 - Several hosted-service flags default differently in code vs. docs; production values are only in Azure App Settings (not in repo).
@@ -87,7 +91,7 @@ Build phases 0–5 complete (backend, frontend, deploy, accounts, PWA). Cost-con
 
 ## Suggested next steps (propose to owner, don't assume)
 
-1. **Fix DB backups now** — re-enable the workflow and trigger a run. Held this session pending owner confirmation (CI/CD config change).
+1. ~~Fix DB backups~~ — done 2027-01-01, see "Resolved" note above.
 2. ~~Verify production health~~ — done 2026-11-01 and re-verified 2027-01-01, see production snapshot above.
 3. Decide: keep SEO cap at 1000 or raise — needs fresh traffic numbers once App Insights telemetry is confirmed stable again.
 4. Decide whether to start monetization (build Phase 6) or more content-quality work.
